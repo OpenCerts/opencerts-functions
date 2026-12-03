@@ -11,8 +11,48 @@ provider:
   logRetentionInDays: ${env:LOG_RETENTION_IN_DAYS, 30}
   logs:
     restApi:
+      # the account's API Gateway logging role is already set, so don't deploy Serverless's
+      # helper function that sets it (it runs on the unsupported nodejs18.x runtime)
+      roleManagedExternally: true
       # request/response bodies contain recipient emails and full documents, never log them
       fullExecutionData: false
+  # email the team on every stack event (the topic only exists in the prod account)
+  notificationArns: ${self:custom.stackNotificationArns.${sls:stage}, self:custom.stackNotificationArns.default}
+  # CloudWatch Lambda Insights (enhanced monitoring)
+  layers:
+    - arn:aws:lambda:${self:provider.region}:580247275435:layer:LambdaInsightsExtension:66
+  iam:
+    role:
+      managedPolicies:
+        - arn:aws:iam::aws:policy/CloudWatchLambdaInsightsExecutionRolePolicy
+      statements:
+        # send mail with the function's own role instead of a stored access key
+        - Effect: Allow
+          Action:
+            - ses:SendRawEmail
+            - ses:SendEmail
+          Resource:
+            - Fn::Join:
+                - ""
+                - - "arn:aws:ses:*:"
+                  - Ref: AWS::AccountId
+                  - ":identity/*"
+            # also needed when the sending identity has a default configuration set
+            - Fn::Join:
+                - ""
+                - - "arn:aws:ses:*:"
+                  - Ref: AWS::AccountId
+                  - ":configuration-set/*"
+        # read the secrets from SSM Parameter Store (SecureStrings under the default aws/ssm key)
+        - Effect: Allow
+          Action:
+            - ssm:GetParameter
+          Resource:
+            Fn::Join:
+              - ""
+              - - "arn:aws:ssm:${self:provider.region}:"
+                - Ref: AWS::AccountId
+                - ":parameter/opencerts/${sls:stage}/email/*"
   environment:
     INFURA_API_KEY: "${env:INFURA_API_KEY, ''}"
     NODE_OPTIONS: "--experimental-require-module"
@@ -21,6 +61,8 @@ functions:
     description: "Sends email on behalf of user to third party with the OpenCerts' preset template."
     handler: index.handler
     timeout: 20 # long timeout as verify api can take awhile
+    # prod and dev read their secrets from SSM Parameter Store instead of plain environment variables
+    environment: ${self:custom.secretParameters.${sls:stage}, self:custom.secretParameters.default}
     events:
       - http:
           path: /
@@ -80,8 +122,29 @@ resources:
         WebACLArn:
           Fn::GetAtt: [EmailWebAcl, Arn]
 custom:
+  stackNotificationArns:
+    prod:
+      - arn:aws:sns:ap-southeast-1:543927034483:cloudformation-stack-events
+    default: []
+  # SSM SecureString parameters prod and dev read their secrets from (src/shared/secrets.js),
+  # other stages (local runs) keep using the plain values from .env
+  secretParameters:
+    prod:
+      RECAPTCHA_SECRET_PARAM: /opencerts/prod/email/recaptcha-secret
+      EMAIL_API_KEYS_PARAM: /opencerts/prod/email/api-keys
+    dev:
+      RECAPTCHA_SECRET_PARAM: /opencerts/dev/email/recaptcha-secret
+      EMAIL_API_KEYS_PARAM: /opencerts/dev/email/api-keys
+    default: {}
   dotenv:
     basePath: ../../
+    # keep the secrets prod and dev no longer use out of their environment (they send mail with
+    # their own role and read the rest from SSM)
+    exclude: ${self:custom.dotenvExclude.${sls:stage}, self:custom.dotenvExclude.default}
+  dotenvExclude:
+    prod: [SES_KEY_ID, SES_SECRET, RECAPTCHA_SECRET, EMAIL_API_KEYS]
+    dev: [SES_KEY_ID, SES_SECRET, RECAPTCHA_SECRET, EMAIL_API_KEYS]
+    default: []
   EMAIL_RATE_LIMIT_PER_5_MIN: ${env:EMAIL_RATE_LIMIT_PER_5_MIN, 20} # Max captcha requests per IP in any 5 minute window
   serverless-offline:
     lambdaPort: 3002

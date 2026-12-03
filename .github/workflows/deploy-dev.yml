@@ -101,11 +101,7 @@ jobs:
       AWS_ACCESS_KEY_ID: ${{ secrets.DEV_AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.DEV_AWS_SECRET_ACCESS_KEY }}
       AWS_REGION: ${{ secrets.DEV_AWS_REGION }}
-      SES_KEY_ID: ${{ secrets.DEV_SES_KEY_ID }}
-      SES_SECRET: ${{ secrets.DEV_SES_SECRET }}
       SES_REGION: ${{ secrets.DEV_SES_REGION }}
-      RECAPTCHA_SECRET: ${{ secrets.DEV_RECAPTCHA_SECRET }}
-      EMAIL_API_KEYS: ${{ secrets.DEV_EMAIL_API_KEYS }}
       FROM_EMAIL: ${{ secrets.DEV_FROM_EMAIL }}
       RECAPTCHA_ALLOWED_HOSTNAMES: ${{ secrets.DEV_RECAPTCHA_ALLOWED_HOSTNAMES }}
       RECAPTCHA_ACTION: ${{ secrets.DEV_RECAPTCHA_ACTION }}

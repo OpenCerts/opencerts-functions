@@ -55,15 +55,13 @@ Configure these secrets in your GitHub repository settings (`Settings` → `Secr
 - `AWS_REGION` - AWS region (default: ap-southeast-1)
 
 ### Email Service Secrets
-- `SES_KEY_ID` - AWS SES access key ID
-- `SES_SECRET` - AWS SES secret access key
 - `SES_REGION` - AWS SES region
-- `RECAPTCHA_SECRET` - Google reCAPTCHA secret key
-- `EMAIL_API_KEYS` - Comma-separated API keys for email service
 - `RECAPTCHA_ALLOWED_HOSTNAMES` - Comma-separated hostnames the reCAPTCHA must be solved on, e.g. `www.opencerts.io,opencerts.io` (unset: hostname not checked)
 - `RECAPTCHA_ACTION` - Expected reCAPTCHA v3 action (unset: action not checked)
 - `RECAPTCHA_MIN_SCORE` - Minimum reCAPTCHA v3 score (default: 0.5)
 - `EMAIL_RATE_LIMIT_PER_5_MIN` - Max requests without an API key per IP in any 5 minute window (default: 20)
+
+The email function needs no SES access key, `RECAPTCHA_SECRET` or `EMAIL_API_KEYS` secret: it sends mail with its own IAM role, and reads the reCAPTCHA secret and the colon-separated API keys (e.g. `key1:key2`) from the SSM SecureString parameters `/opencerts/<stage>/email/recaptcha-secret` and `/opencerts/<stage>/email/api-keys` (`<stage>` is `prod` or `dev`, in that stage's AWS account), which must exist before deploying.
 
 ### Verify Service Secrets
 - `NETWORK` - Ethereum network to use (default: sepolia)

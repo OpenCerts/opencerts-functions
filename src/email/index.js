@@ -4,6 +4,7 @@ import { isValidOpenCert } from "@trustvc/trustvc";
 
 import { verifyRequestDocument } from "../shared/verify";
 import { ClientError, errorResponse, parseBody } from "../shared/errors";
+import { getSecret } from "../shared/secrets";
 
 const { get } = require("lodash");
 
@@ -12,11 +13,10 @@ const { isValidRecipient } = require("./recipient");
 const certificateMailer = require("./mailer/mailerWithSESTransporter");
 const config = require("./config");
 
-const captchaValidator = recaptcha(config.recaptchaSecret, config.recaptcha);
-
-const validateApiKey = (key) => {
+const validateApiKey = async (key) => {
   if (!key) return false;
-  if (config.emailApiKeys.includes(key)) {
+  const apiKeys = (await getSecret("EMAIL_API_KEYS")) || "";
+  if (apiKeys.split(":").includes(key)) {
     return true;
   }
   throw new ClientError("Invalid API key");
@@ -33,7 +33,11 @@ const handleEmail = async (event, context) => {
     // Validate captcha if api key is not present
     const apiKey = get(event, "headers['X-API-KEY']");
 
-    if (!validateApiKey(apiKey)) {
+    if (!(await validateApiKey(apiKey))) {
+      const captchaValidator = recaptcha(
+        await getSecret("RECAPTCHA_SECRET"),
+        config.recaptcha
+      );
       const valid = await captchaValidator(captcha);
       if (!valid) throw new ClientError("Invalid captcha or missing API key");
     }

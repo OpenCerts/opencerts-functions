@@ -12,8 +12,20 @@ provider:
   logRetentionInDays: ${env:LOG_RETENTION_IN_DAYS, 30}
   logs:
     restApi:
+      # the account's API Gateway logging role is already set, so don't deploy Serverless's
+      # helper function that sets it (it runs on the unsupported nodejs18.x runtime)
+      roleManagedExternally: true
       # request/response bodies contain full documents, never log them
       fullExecutionData: false
+  # email the team on every stack event (the topic only exists in the prod account)
+  notificationArns: ${self:custom.stackNotificationArns.${sls:stage}, self:custom.stackNotificationArns.default}
+  # CloudWatch Lambda Insights (enhanced monitoring)
+  layers:
+    - arn:aws:lambda:${self:provider.region}:580247275435:layer:LambdaInsightsExtension:66
+  iam:
+    role:
+      managedPolicies:
+        - arn:aws:iam::aws:policy/CloudWatchLambdaInsightsExecutionRolePolicy
   environment:
     NETWORK: "${env:NETWORK, 'sepolia'}"
     INFURA_API_KEY: "${env:INFURA_API_KEY, ''}"
@@ -29,6 +41,10 @@ functions:
           method: post
           cors: true
 custom:
+  stackNotificationArns:
+    prod:
+      - arn:aws:sns:ap-southeast-1:543927034483:cloudformation-stack-events
+    default: []
   dotenv:
     basePath: ../../
   serverless-offline:

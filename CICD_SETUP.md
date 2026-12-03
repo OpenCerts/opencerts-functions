@@ -134,15 +134,17 @@ AWS_REGION=ap-southeast-1
 
 #### Email Service Secrets
 ```
-SES_KEY_ID=<ses-access-key-id>
-SES_SECRET=<ses-secret-access-key>
 SES_REGION=ap-southeast-1
-RECAPTCHA_SECRET=<your-recaptcha-secret>
-EMAIL_API_KEYS=key1:key2:key3
 RECAPTCHA_ALLOWED_HOSTNAMES=www.opencerts.io,opencerts.io
 RECAPTCHA_ACTION=
 RECAPTCHA_MIN_SCORE=0.5
 EMAIL_RATE_LIMIT_PER_5_MIN=20
+```
+
+The email function needs no SES access key, `RECAPTCHA_SECRET` or `EMAIL_API_KEYS` secret: it sends mail with its own IAM role, and reads the reCAPTCHA secret and the colon-separated API keys from SSM Parameter Store. Before deploying, create the parameters in each stage's AWS account (`<stage>` is `prod` or `dev`):
+```bash
+aws ssm put-parameter --type SecureString --name /opencerts/<stage>/email/recaptcha-secret --value '<your-recaptcha-secret>' --region ap-southeast-1
+aws ssm put-parameter --type SecureString --name /opencerts/<stage>/email/api-keys --value 'key1:key2:key3' --region ap-southeast-1
 ```
 
 #### Verify Service Secrets
