@@ -21,9 +21,8 @@ on:
         type: string
         default: ''
     secrets:
-      AWS_ACCESS_KEY_ID:
-        required: true
-      AWS_SECRET_ACCESS_KEY:
+      AWS_ROLE_ARN:
+        description: 'ARN of the AWS IAM role to assume through GitHub OIDC'
         required: true
       AWS_REGION:
         required: true
@@ -63,6 +62,9 @@ jobs:
     name: Deploy ${{ inputs.service-name }} to ${{ inputs.environment }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write # lets the job request a GitHub OIDC token to assume the AWS role
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -76,11 +78,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Configure AWS credentials
+      - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-session-name: opencerts-functions-${{ inputs.service-name }}-${{ github.run_id }}
           aws-region: ${{ secrets.AWS_REGION || 'ap-southeast-1' }}
 
       - name: Setup environment variables
