@@ -50,9 +50,10 @@ This directory contains GitHub Actions workflows for deploying the OpenCerts Fun
 Configure these secrets in your GitHub repository settings (`Settings` → `Secrets and variables` → `Actions`):
 
 ### AWS Credentials (Required for all services)
-- `AWS_ACCESS_KEY_ID` - AWS access key ID
-- `AWS_SECRET_ACCESS_KEY` - AWS secret access key
-- `AWS_REGION` - AWS region (default: ap-southeast-1)
+Deploys sign in to AWS through GitHub OIDC: no access keys are stored.
+- `AWS_LAMBDA_ROLE_ARN_DEV` - ARN of the dev AWS role (trusts `repo:OpenCerts/opencerts-functions:environment:dev`)
+- `AWS_LAMBDA_ROLE_ARN_PROD` - ARN of the prod AWS role (trusts `repo:OpenCerts/opencerts-functions:environment:prod`)
+- `AWS_REGION` / `DEV_AWS_REGION` - AWS region (default: ap-southeast-1)
 
 ### Email Service Secrets
 - `SES_REGION` - AWS SES region

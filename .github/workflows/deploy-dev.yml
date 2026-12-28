@@ -92,14 +92,17 @@ jobs:
     name: Deploy Email Service (Dev)
     needs: determine-deployment
     if: needs.determine-deployment.outputs.deploy-email == 'true'
+    # a called workflow gets no more token permissions than its caller grants
+    permissions:
+      contents: read
+      id-token: write # lets the job request a GitHub OIDC token to assume the AWS role
     uses: ./.github/workflows/deploy-service.yml
     with:
       service-name: email
       service-path: src/email
       environment: dev
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.DEV_AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.DEV_AWS_SECRET_ACCESS_KEY }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_LAMBDA_ROLE_ARN_DEV }}
       AWS_REGION: ${{ secrets.DEV_AWS_REGION }}
       SES_REGION: ${{ secrets.DEV_SES_REGION }}
       FROM_EMAIL: ${{ secrets.DEV_FROM_EMAIL }}
@@ -117,14 +120,17 @@ jobs:
     name: Deploy Verify Service (Dev - Sepolia)
     needs: determine-deployment
     if: needs.determine-deployment.outputs.deploy-verify == 'true'
+    # a called workflow gets no more token permissions than its caller grants
+    permissions:
+      contents: read
+      id-token: write # lets the job request a GitHub OIDC token to assume the AWS role
     uses: ./.github/workflows/deploy-service.yml
     with:
       service-name: verify-dev
       service-path: src/verify
       environment: dev
     secrets:
-      AWS_ACCESS_KEY_ID: ${{ secrets.DEV_AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.DEV_AWS_SECRET_ACCESS_KEY }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_LAMBDA_ROLE_ARN_DEV }}
       AWS_REGION: ${{ secrets.DEV_AWS_REGION }}
       NETWORK: sepolia
       DOMAIN: ${{ secrets.DEV_DOMAIN }}
